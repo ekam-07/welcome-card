@@ -38,10 +38,31 @@ function requireAdmin(req, res) {
   return false;
 }
 
+// Vercel connects a Blob store either with BLOB_STORE_ID (newer, OIDC) or BLOB_READ_WRITE_TOKEN (older).
+// If the store was connected with a custom prefix (e.g. MYSTORE_STORE_ID), copy it to the standard name.
+(function normaliseBlobEnv() {
+  const env = process.env;
+  for (const [suffix, std] of [["_STORE_ID", "BLOB_STORE_ID"], ["_READ_WRITE_TOKEN", "BLOB_READ_WRITE_TOKEN"]]) {
+    if (env[std]) continue;
+    const key = Object.keys(env).find((k) => k.endsWith(suffix) && env[k]);
+    if (key) env[std] = env[key];
+  }
+})();
+
+function hasStorage() {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+}
+
 function checkStorage(res) {
-  if (process.env.BLOB_READ_WRITE_TOKEN) return true;
+  if (hasStorage()) return true;
   sendJson(res, 500, { error: "Connect a Blob store to this Vercel project (Storage tab), then redeploy." });
   return false;
+}
+
+// Readable message for storage failures, so the admin page shows the real cause.
+function storageError(e) {
+  const msg = e && e.message ? String(e.message).replace(/^Vercel Blob:\s*/i, "") : "";
+  return msg ? `Storage error: ${msg}` : "Could not reach storage. Try again in a moment.";
 }
 
 async function listContentBlobs() {
@@ -67,7 +88,7 @@ function normalise(c) {
 
 // Latest saved content; before the first save, the data.json that ships with the site.
 async function getContent(req) {
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
+  if (hasStorage()) {
     const blobs = await listContentBlobs();
     if (blobs.length) {
       const r = await fetch(blobs[0].url, { cache: "no-store" });
@@ -104,4 +125,4 @@ function isBlobUrl(url) {
   return /^https:\/\/[^/]+\.blob\.vercel-storage\.com\//.test(url || "");
 }
 
-module.exports = { put, del, sendJson, requireAdmin, checkStorage, getContent, saveContent, isBlobUrl };
+module.exports = { put, del, sendJson, requireAdmin, checkStorage, storageError, getContent, saveContent, isBlobUrl };

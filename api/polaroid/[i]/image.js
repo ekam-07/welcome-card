@@ -1,4 +1,4 @@
-const { put, del, sendJson, requireAdmin, checkStorage, getContent, saveContent, isBlobUrl } = require("../../_lib");
+const { put, del, sendJson, requireAdmin, checkStorage, storageError, getContent, saveContent, isBlobUrl } = require("../../_lib");
 
 const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" };
 
@@ -32,6 +32,6 @@ module.exports = async (req, res) => {
     return sendJson(res, 200, saved);
   } catch (e) {
     console.error(e);
-    return sendJson(res, 500, { error: "Upload failed. Try a smaller photo or try again." });
+    return sendJson(res, 500, { error: storageError(e) });
   }
 };

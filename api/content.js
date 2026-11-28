@@ -1,4 +1,4 @@
-const { sendJson, requireAdmin, checkStorage, getContent, saveContent } = require("./_lib");
+const { sendJson, requireAdmin, checkStorage, storageError, getContent, saveContent } = require("./_lib");
 
 // GET  /api/content  -> the card's current text and photos (public)
 // PUT  /api/content  -> save text and captions (admin); photos only change via /api/polaroid/:i/image
@@ -21,6 +21,6 @@ module.exports = async (req, res) => {
     return sendJson(res, 405, { error: "Method not allowed" });
   } catch (e) {
     console.error(e);
-    return sendJson(res, 500, { error: "Could not reach storage. Try again in a moment." });
+    return sendJson(res, 500, { error: storageError(e) });
   }
 };
