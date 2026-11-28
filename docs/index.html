@@ -316,7 +316,24 @@
     });
   }
 
-  fetch("/api/content").then(r => r.json()).then(render).catch(() => renderTitle("Welcome to India"));
+  // Reads data.json next to this page, so it works on GitHub Pages and with the local server.
+  const FALLBACK = {
+    eyebrow: "A little note, just for you",
+    title: "Welcome to India",
+    subtitle: "We've been counting down the days",
+    message: "Having you here means more than words can say. Here are a few of our favourite memories together, and we can't wait to make so many more.",
+    signature: "With all our love",
+    polaroids: [
+      { caption: "where it all began", image: "" },
+      { caption: "our favourite day", image: "" },
+      { caption: "always smiling", image: "" },
+      { caption: "many more to come", image: "" },
+    ],
+  };
+  fetch("data.json", { cache: "no-store" })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(render)
+    .catch(() => render(FALLBACK));
 </script>
 </body>
 </html>

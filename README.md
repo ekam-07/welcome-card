@@ -1,14 +1,24 @@
-# Welcome to India — card website
+# Welcome card website
 
-Run it (needs Node.js 18+, nothing to install):
+The site lives in `docs/`: the card (`index.html`), its text (`data.json`) and photos (`uploads/`).
+
+## Edit it on your computer
+
+Needs Node.js 18+, nothing to install:
 
     node server.js
 
-- Welcome card: http://localhost:3000
-- Admin panel:  http://localhost:3000/admin  (default password: `india2026`)
+- Card: http://localhost:3000
+- Admin: http://localhost:3000/admin (default password: `india2026`)
 
-Change the password by setting `ADMIN_PASSWORD` before starting, e.g. in PowerShell:
+To change the password in PowerShell:
 
     $env:ADMIN_PASSWORD = "your-secret"; node server.js
 
-Text is stored in `data.json`, uploaded photos in `uploads/`.
+## Put it online (GitHub Pages)
+
+1. On GitHub: **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/docs`, then **Save**.
+2. After a minute the card is live at `https://<your-username>.github.io/welcome-card/`.
+
+To update the live card: edit in the local admin, then commit and push `docs/`.
+The admin page only works on your computer; on GitHub Pages it can't save.

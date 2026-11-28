@@ -183,13 +183,20 @@
 
   // ---------- auth ----------
   async function tryLogin(pw) {
-    const res = await fetch("/api/login", { method: "POST", headers: { "x-admin-password": pw } });
-    return res.ok;
+    let res;
+    try { res = await fetch("/api/login", { method: "POST", headers: { "x-admin-password": pw } }); }
+    catch { res = null; }
+    if (res && (res.ok || res.status === 401)) return res.ok;
+    // No server behind this page (e.g. GitHub Pages or a double-clicked file)
+    $("#loginErr").textContent = "Editing only works on your computer: run “node server.js” and open http://localhost:3000/admin.";
+    return null;
   }
   $("#loginForm").addEventListener("submit", async e => {
     e.preventDefault();
     const pw = $("#pw").value;
-    if (await tryLogin(pw)) {
+    const ok = await tryLogin(pw);
+    if (ok === null) return;
+    if (ok) {
       password = pw;
       try { sessionStorage.setItem("adminPw", pw); } catch {}
       showEditor();
@@ -212,7 +219,7 @@
   async function showEditor() {
     $("#loginView").hidden = true;
     $("#editorView").hidden = false;
-    content = await (await fetch("/api/content")).json();
+    content = await (await fetch("/api/content", { cache: "no-store" })).json();
     fillText();
     buildPolaroids();
   }

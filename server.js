@@ -8,9 +8,10 @@ const crypto = require("crypto");
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "india2026";
 const ROOT = __dirname;
-const PUBLIC_DIR = path.join(ROOT, "public");
-const UPLOAD_DIR = path.join(ROOT, "uploads");
-const DATA_FILE = path.join(ROOT, "data.json");
+// Everything the site needs lives in docs/ so GitHub Pages can serve it as-is
+const PUBLIC_DIR = path.join(ROOT, "docs");
+const UPLOAD_DIR = path.join(PUBLIC_DIR, "uploads");
+const DATA_FILE = path.join(PUBLIC_DIR, "data.json");
 const MAX_BODY = 25 * 1024 * 1024; // 25 MB (base64 images)
 
 const DEFAULT_CONTENT = {
@@ -137,7 +138,7 @@ const server = http.createServer(async (req, res) => {
       const content = readContent();
       const old = content.polaroids[idx].image;
       const removeOld = () => {
-        if (old && old.startsWith("/uploads/")) fs.rm(path.join(UPLOAD_DIR, path.basename(old)), () => {});
+        if (old && /^\/?uploads\//.test(old)) fs.rm(path.join(UPLOAD_DIR, path.basename(old)), () => {});
       };
 
       if (req.method === "DELETE") {
@@ -153,7 +154,7 @@ const server = http.createServer(async (req, res) => {
         const name = `polaroid-${idx + 1}-${Date.now()}${IMAGE_EXT[m[1]]}`;
         fs.writeFileSync(path.join(UPLOAD_DIR, name), Buffer.from(m[2], "base64"));
         removeOld();
-        content.polaroids[idx].image = `/uploads/${name}`;
+        content.polaroids[idx].image = `uploads/${name}`; // relative, so it also works on GitHub Pages
         writeContent(content);
         return send(res, 200, content);
       }
@@ -162,8 +163,8 @@ const server = http.createServer(async (req, res) => {
     // ---------- Pages & static ----------
     if (req.method !== "GET") return send(res, 405, { error: "Method not allowed" });
     if (p === "/" || p === "/index.html") return serveFile(res, PUBLIC_DIR, "index.html");
-    if (p === "/admin" || p === "/admin/") return serveFile(res, PUBLIC_DIR, "admin.html");
-    if (p.startsWith("/uploads/")) return serveFile(res, UPLOAD_DIR, p.slice("/uploads/".length));
+    if (p === "/admin" || p === "/admin.html") return serveFile(res, PUBLIC_DIR, "admin.html");
+    if (p === "/admin/") { res.writeHead(302, { Location: "/admin" }); return res.end(); }
     return serveFile(res, PUBLIC_DIR, p.slice(1));
   } catch (e) {
     return send(res, e.message === "Payload too large" ? 413 : 400, { error: e.message });
