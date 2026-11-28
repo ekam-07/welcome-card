@@ -15,7 +15,12 @@ To change the password in PowerShell:
 
     $env:ADMIN_PASSWORD = "your-secret"; node server.js
 
-## Put it online (GitHub Pages)
+## Online on Vercel
+
+`vercel.json` tells Vercel to serve the `docs/` folder. Every push to `main` redeploys the card.
+The admin page only works on your computer; online it can't save.
+
+## Or GitHub Pages
 
 1. On GitHub: **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/docs`, then **Save**.
 2. After a minute the card is live at `https://<your-username>.github.io/welcome-card/`.
