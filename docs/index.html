@@ -330,8 +330,10 @@
       { caption: "many more to come", image: "" },
     ],
   };
-  fetch("data.json", { cache: "no-store" })
-    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  // Live content from the API (Vercel or local server); data.json when there's no API (GitHub Pages).
+  const getJson = url => fetch(url, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  getJson("/api/content")
+    .catch(() => getJson("data.json"))
     .then(render)
     .catch(() => render(FALLBACK));
 </script>

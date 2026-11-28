@@ -1,0 +1,16 @@
+{
+  "name": "welcome-card",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Welcome card website with an admin editor",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@vercel/blob": "2.9.0"
+  }
+}
