@@ -4,6 +4,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { readImage } = require("./api/_image");
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "india2026";
@@ -55,7 +56,6 @@ const MIME = {
   ".webp": "image/webp",
   ".svg": "image/svg+xml",
 };
-const IMAGE_EXT = { "image/png": ".png", "image/jpeg": ".jpg", "image/gif": ".gif", "image/webp": ".webp" };
 
 function send(res, status, body, type = "application/json; charset=utf-8") {
   res.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store" });
@@ -148,11 +148,11 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, content);
       }
       if (req.method === "POST") {
-        const { dataUrl } = await readJson(req);
-        const m = /^data:(image\/(?:png|jpeg|gif|webp));base64,(.+)$/.exec(dataUrl || "");
-        if (!m) return send(res, 400, { error: "Please upload a PNG, JPG, GIF or WEBP image" });
-        const name = `polaroid-${idx + 1}-${Date.now()}${IMAGE_EXT[m[1]]}`;
-        fs.writeFileSync(path.join(UPLOAD_DIR, name), Buffer.from(m[2], "base64"));
+        if (/json/.test(req.headers["content-type"] || "")) req.body = await readJson(req); // older admin page
+        const image = await readImage(req);
+        if (image.error) return send(res, image.status, { error: image.error });
+        const name = `polaroid-${idx + 1}-${Date.now()}.${image.ext}`;
+        fs.writeFileSync(path.join(UPLOAD_DIR, name), image.buf);
         removeOld();
         content.polaroids[idx].image = `uploads/${name}`; // relative, so it also works on GitHub Pages
         writeContent(content);

@@ -1,8 +1,8 @@
 const { put, del, sendJson, requireAdmin, checkStorage, storageError, getContent, saveContent, isBlobUrl } = require("../../_lib");
 
-const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" };
+const { readImage } = require("../../_image");
 
-// POST   /api/polaroid/:i/image  { dataUrl }  -> upload a photo (admin)
+// POST   /api/polaroid/:i/image  <raw image bytes>  -> upload a photo (admin)
 // DELETE /api/polaroid/:i/image               -> remove it (admin)
 module.exports = async (req, res) => {
   const idx = Number(req.query.i);
@@ -11,15 +11,19 @@ module.exports = async (req, res) => {
   if (!requireAdmin(req, res) || !checkStorage(res)) return;
 
   try {
+    let image;
+    if (req.method === "POST") {
+      image = await readImage(req);
+      if (image.error) return sendJson(res, image.status, { error: image.error });
+    }
+
     const content = await getContent(req);
     const old = content.polaroids[idx].image;
 
     if (req.method === "POST") {
-      const m = /^data:(image\/(?:png|jpeg|gif|webp));base64,(.+)$/.exec(req.body?.dataUrl || "");
-      if (!m) return sendJson(res, 400, { error: "Please upload a PNG, JPG, GIF or WEBP image" });
-      const blob = await put(`photos/polaroid-${idx + 1}.${EXT[m[1]]}`, Buffer.from(m[2], "base64"), {
+      const blob = await put(`photos/polaroid-${idx + 1}.${image.ext}`, image.buf, {
         access: "public",
-        contentType: m[1],
+        contentType: image.type,
         addRandomSuffix: true,
       });
       content.polaroids[idx].image = blob.url;
